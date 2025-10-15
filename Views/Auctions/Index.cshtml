@@ -1,0 +1,50 @@
+@model IEnumerable<ProjectApp.Core.Auction>
+@using System.Security.Claims
+
+<h2>Auctions</h2>
+
+<p>
+    <a class="btn btn-primary" asp-action="Create">Create auction</a>
+</p>
+
+@if (Model is null || !Model.Any())
+{
+    <p>Inga aktiva auktioner.</p>
+}
+else
+{
+    var me = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+    <table class="table">
+        <thead>
+        <tr>
+            <th>Namn</th>
+            <th>Slutar</th>
+            <th style="width:180px;"></th>
+        </tr>
+        </thead>
+        <tbody>
+        @foreach (var a in Model)
+        {
+            <tr>
+                <td>@a.Name</td>
+                <td>@a.EndsAt.ToLocalTime()</td>
+                <td>
+                    <div class="btn-group btn-group-sm" role="group">
+                        <a class="btn btn-outline-primary"
+                           asp-action="Details"
+                           asp-route-id="@a.Id">Details</a>
+
+                        @if (a.SellerUserId == me)
+                        {
+                            <a class="btn btn-outline-secondary"
+                               asp-action="Edit"
+                               asp-route-id="@a.Id">Edit</a>
+                        }
+                    </div>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}

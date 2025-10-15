@@ -1,0 +1,76 @@
+@model ProjectApp.Models.ViewModels.AuctionDetailsVm
+@using System.Security.Claims
+
+<h2>@Model.Name</h2>
+
+<dl class="row">
+    <dt class="col-sm-2">Description</dt>
+    <dd class="col-sm-10">@Model.Description</dd>
+
+    <dt class="col-sm-2">Ends</dt>
+    <dd class="col-sm-10">@Model.EndsAtLocal</dd>
+
+    <dt class="col-sm-2">Start price</dt>
+    <dd class="col-sm-10">@Model.StartPrice</dd>
+
+    <dt class="col-sm-2">Current top</dt>
+    <dd class="col-sm-10">@((Model.TopBid?.ToString() ?? "-"))</dd>
+</dl>
+
+@{
+    var me = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+}
+@if (Model.SellerUserId == me)
+{
+    <p>
+        <a class="btn btn-outline-secondary"
+           asp-action="Edit" asp-route-id="@Model.Id">
+            Edit description
+        </a>
+    </p>
+}
+
+<h4>Bids</h4>
+@if (Model.BidsDesc?.Any() == true)
+{
+    <table class="table">
+        <thead>
+        <tr><th>Amount</th><th>Placed</th></tr>
+        </thead>
+        <tbody>
+        @foreach (var b in Model.BidsDesc)
+        {
+            <tr>
+                <td>@b.Amount</td>
+                <td>@b.PlacedAtLocal</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}
+else
+{
+    <p>No bids yet.</p>
+}
+
+@if (Model.SellerUserId != me)
+{
+    <h5 class="mt-4">Place a bid</h5>
+    <p class="text-muted">
+        Minimum allowed bid: <strong>@Model.MinAllowedBid</strong>
+    </p>
+
+    <form asp-action="PlaceBid" asp-route-id="@Model.Id" method="post">
+        @Html.AntiForgeryToken()
+        <div class="mb-3">
+            <label asp-for="PlaceBid.Amount" class="form-label">Your bid</label>
+            <input asp-for="PlaceBid.Amount" class="form-control" />
+            <span asp-validation-for="PlaceBid.Amount" class="text-danger"></span>
+        </div>
+        <button type="submit" class="btn btn-primary">Place bid</button>
+    </form>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,38 @@
+﻿@model IEnumerable<ProjectApp.Core.Auction>
+@{
+    ViewData["Title"] = "Auctions";
+}
+<h2>Auctions</h2>
+
+<p>
+    <a class="btn btn-primary" asp-action="Create">Create auction</a>
+</p>
+
+@if (Model is null || !Model.Any())
+{
+    <p>No active auctions.</p>
+}
+else
+{
+    <table class="table">
+        <thead>
+        <tr>
+            <th>Name</th>
+            <th>Ends</th>
+            <th></th>
+        </tr>
+        </thead>
+        <tbody>
+        @foreach (var a in Model)
+        {
+            <tr>
+                <td>@a.Name</td>
+                <td>@a.EndsAt.ToLocalTime()</td>
+                <td>
+                    <a asp-action="Details" asp-route-id="@a.Id">Details</a>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}
