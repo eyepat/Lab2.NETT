@@ -1,0 +1,35 @@
+@model IEnumerable<ProjectApp.Models.ViewModels.WonAuctionVm>
+
+<h2>My won auctions</h2>
+
+@if (Model is null || !Model.Any())
+{
+    <p>You have not won any auctions yet.</p>
+}
+else
+{
+    <table class="table">
+        <thead>
+        <tr>
+            <th>Name</th>
+            <th>Ended</th>
+            <th>Winning amount</th>
+            <th style="width:120px;"></th>
+        </tr>
+        </thead>
+        <tbody>
+        @foreach (var a in Model)
+        {
+            <tr>
+                <td>@a.Name</td>
+                <td>@a.EndsAtLocal</td>
+                <td>@a.WinningAmount</td>
+                <td>
+                    <a class="btn btn-sm btn-outline-primary"
+                       asp-action="Details" asp-route-id="@a.Id">Details</a>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}

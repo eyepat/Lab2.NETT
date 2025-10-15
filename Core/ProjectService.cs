@@ -70,5 +70,10 @@ public class ProjectService : IProjectService
             Amount = amount,
             PlacedAt = DateTime.UtcNow
         });
+        
     }
+    public Task<List<Auction>> ListActiveAuctionsIBidOnAsync(string userId) =>
+        _p.GetActiveAuctionsUserBidOnAsync(userId);
+    public Task<List<Auction>> ListWonAuctionsAsync(string userId) =>
+        _p.GetEndedAuctionsUserWonAsync(userId);
 }

@@ -60,7 +60,7 @@ var app = builder.Build();
 // ---------- Pipeline ----------
 if (!app.Environment.IsDevelopment())
 {
-    app.UseExceptionHandler("/Home/Error");
+    app.UseExceptionHandler("/Auctions/Error");
     app.UseHsts();
 }
 
@@ -75,7 +75,7 @@ app.UseAuthorization();
 // ---------- Routes ----------
 app.MapControllerRoute(
     name: "default",
-    pattern: "{controller=Home}/{action=Index}/{id?}");
+    pattern: "{controller=Auctions}/{action=Index}/{id?}");
 app.MapRazorPages();
 
 app.Run();

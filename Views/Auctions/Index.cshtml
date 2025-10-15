@@ -1,4 +1,4 @@
-@model IEnumerable<ProjectApp.Core.Auction>
+@model IEnumerable<ProjectApp.Models.ViewModels.AuctionListItemVm>
 @using System.Security.Claims
 
 <h2>Auctions</h2>
@@ -7,7 +7,7 @@
     <a class="btn btn-primary" asp-action="Create">Create auction</a>
 </p>
 
-@if (Model is null || !Model.Any())
+@if (!(Model?.Any() ?? false))
 {
     <p>Inga aktiva auktioner.</p>
 }
@@ -20,6 +20,7 @@ else
         <tr>
             <th>Namn</th>
             <th>Slutar</th>
+            <th>Top bud</th>
             <th style="width:180px;"></th>
         </tr>
         </thead>
@@ -28,7 +29,8 @@ else
         {
             <tr>
                 <td>@a.Name</td>
-                <td>@a.EndsAt.ToLocalTime()</td>
+                <td>@a.EndsAtLocal</td>
+                <td>@(a.CurrentTopBid?.ToString() ?? "—")</td>
                 <td>
                     <div class="btn-group btn-group-sm" role="group">
                         <a class="btn btn-outline-primary"

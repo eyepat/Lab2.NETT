@@ -8382,19 +8382,19 @@
     ]
   },
   "packageFolders": {
-    "/Users/aya/.nuget/packages/": {}
+    "/home/bahaa/.nuget/packages/": {}
   },
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "/Users/aya/RiderProjects/ProjectApp/ProjectApp/ProjectApp.csproj",
+      "projectUniqueName": "/home/bahaa/RiderProjects/Lab2.NET/ProjectApp.csproj",
       "projectName": "ProjectApp",
-      "projectPath": "/Users/aya/RiderProjects/ProjectApp/ProjectApp/ProjectApp.csproj",
-      "packagesPath": "/Users/aya/.nuget/packages/",
-      "outputPath": "/Users/aya/RiderProjects/ProjectApp/ProjectApp/obj/",
+      "projectPath": "/home/bahaa/RiderProjects/Lab2.NET/ProjectApp.csproj",
+      "packagesPath": "/home/bahaa/.nuget/packages/",
+      "outputPath": "/home/bahaa/RiderProjects/Lab2.NET/obj/",
       "projectStyle": "PackageReference",
       "configFilePaths": [
-        "/Users/aya/.nuget/NuGet/NuGet.Config"
+        "/home/bahaa/.nuget/NuGet/NuGet.Config"
       ],
       "originalTargetFrameworks": [
         "net8.0"
@@ -8475,7 +8475,7 @@
             "privateAssets": "all"
           }
         },
-        "runtimeIdentifierGraphPath": "/Users/aya/.dotnet/sdk/8.0.414/PortableRuntimeIdentifierGraph.json"
+        "runtimeIdentifierGraphPath": "/home/bahaa/.dotnet/sdk/8.0.414/PortableRuntimeIdentifierGraph.json"
       }
     }
   },

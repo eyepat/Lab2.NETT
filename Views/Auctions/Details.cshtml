@@ -35,7 +35,11 @@
 {
     <table class="table">
         <thead>
-        <tr><th>Amount</th><th>Placed</th></tr>
+        <tr>
+            <th>Amount</th>
+            <th>Placed</th>
+            <th>Bidder</th> <!-- ⬅️ NY kolumn -->
+        </tr>
         </thead>
         <tbody>
         @foreach (var b in Model.BidsDesc)
@@ -43,6 +47,7 @@
             <tr>
                 <td>@b.Amount</td>
                 <td>@b.PlacedAtLocal</td>
+                <td>@(string.IsNullOrEmpty(b.BidderEmail) ? b.BidderUserId : b.BidderEmail)</td>
             </tr>
         }
         </tbody>

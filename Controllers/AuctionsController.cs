@@ -1,8 +1,8 @@
 using System.Linq;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using ProjectApp.Core;
 using ProjectApp.Core.Interfaces;
 using ProjectApp.Models.ViewModels;
 
@@ -12,77 +12,80 @@ namespace ProjectApp.Controllers;
 public class AuctionsController : Controller
 {
     private readonly IProjectService _svc;
-    public AuctionsController(IProjectService svc) => _svc = svc;
+    private readonly UserManager<IdentityUser> _userManager;
+
+    public AuctionsController(IProjectService svc, UserManager<IdentityUser> userManager)
+    {
+        _svc = svc;
+        _userManager = userManager;
+    }
 
     // LIST
     public async Task<IActionResult> Index()
     {
         var auctions = await _svc.ListActiveAuctionsAsync();
-        return View(auctions);
+        var vms = auctions.Select(AuctionListItemVm.FromAuction).ToList();
+        return View(vms);
     }
 
-    // DETAILS (returnerar VM)
+    // Mina bud
+    public async Task<IActionResult> MyBids()
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+        var auctions = await _svc.ListActiveAuctionsIBidOnAsync(userId);
+        var vms = auctions.Select(AuctionListItemVm.FromAuction).ToList();
+        return View(vms);
+    }
+
+    // DETAILS
     public async Task<IActionResult> Details(int id)
     {
         var a = await _svc.GetAuctionWithBidsAsync(id);
         if (a == null) return NotFound();
 
-        var vm = new AuctionDetailsVm
-        {
-            Id = a.Id,
-            Name = a.Name,
-            Description = a.Description,
-            EndsAtLocal = a.EndsAt.ToLocalTime(),
-            SellerUserId = a.SellerUserId,
-            BidsDesc = a.Bids
-                .OrderByDescending(b => b.Amount)
-                .Select(b => new BidVm
-                {
-                    Amount = b.Amount,
-                    PlacedAtLocal = b.PlacedAt.ToLocalTime(),
-                    BidderUserId = b.BidderUserId
-                }).ToList()
-        };
-        return View(vm);
+        var emails = await BuildEmailMapAsync(a.Bids.Select(b => b.BidderUserId));
+        return View(AuctionDetailsVm.FromAuction(a, emails: emails));
     }
 
-    // CREATE – GET
-    public IActionResult Create() => View();
+    public IActionResult Create() => View(new AuctionCreateVm());
 
-    // CREATE – POST
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(AuctionCreateVm vm)
     {
         if (!ModelState.IsValid) return View(vm);
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
-        await _svc.CreateAuctionAsync(userId, vm.Name, vm.Description,
-                                      vm.StartPrice, vm.EndsAtLocal.ToUniversalTime());
+        var a = vm.ToAuction(userId);
+        await _svc.CreateAuctionAsync(a.SellerUserId, a.Name, a.Description ?? "", a.StartPrice, a.EndsAt);
         return RedirectToAction(nameof(Index));
     }
 
-    // EDIT – GET (endast ägare)
     public async Task<IActionResult> Edit(int id)
     {
         var a = await _svc.GetAuctionWithBidsAsync(id);
         if (a == null) return NotFound();
-
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
         if (a.SellerUserId != userId) return Forbid();
-
-        return View(new AuctionEditVm { Id = a.Id, Description = a.Description });
+        return View(AuctionEditVm.FromAuction(a));
     }
 
-    // EDIT – POST (endast beskrivning)
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(AuctionEditVm vm)
     {
         if (!ModelState.IsValid) return View(vm);
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+        var a = await _svc.GetAuctionWithBidsAsync(vm.Id);
+        if (a == null) return NotFound();
+        if (a.SellerUserId != userId) return Forbid();
+        vm.ApplyTo(a);
         await _svc.EditDescriptionAsync(userId, vm.Id, vm.Description);
         return RedirectToAction(nameof(Details), new { id = vm.Id });
     }
+    
+    [AllowAnonymous]
+    public IActionResult Error() => View("Error");
 
-    // PLACE BID – POST
+
+    // PLACE BID – visar fel i Details + fyller e-post för budlistan
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> PlaceBid(int id, [Bind(Prefix = "PlaceBid")] PlaceBidVm vm)
     {
@@ -90,7 +93,10 @@ public class AuctionsController : Controller
         if (a is null) return NotFound();
 
         if (!ModelState.IsValid)
-            return View("Details", BuildDetailsVm(a, vm));
+        {
+            var emailsInvalid = await BuildEmailMapAsync(a.Bids.Select(b => b.BidderUserId));
+            return View("Details", AuctionDetailsVm.FromAuction(a, vm, emailsInvalid));
+        }
 
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
@@ -102,43 +108,35 @@ public class AuctionsController : Controller
         catch (ArgumentException ex)
         {
             ModelState.AddModelError("PlaceBid.Amount", ex.Message);
-            return View("Details", BuildDetailsVm(a, vm));
+            var emails = await BuildEmailMapAsync(a.Bids.Select(b => b.BidderUserId));
+            return View("Details", AuctionDetailsVm.FromAuction(a, vm, emails));
         }
         catch (InvalidOperationException ex)
         {
             ModelState.AddModelError(string.Empty, ex.Message);
-            return View("Details", BuildDetailsVm(a, vm));
+            var emails = await BuildEmailMapAsync(a.Bids.Select(b => b.BidderUserId));
+            return View("Details", AuctionDetailsVm.FromAuction(a, vm, emails));
         }
     }
 
-
-// Hjälpare för att bygga VM till Details
-    private static AuctionDetailsVm BuildDetailsVm(Auction a, PlaceBidVm? posted = null)
+    // ⬇️ Hjälpare: hämta email för en mängd userIds via Identity
+    private async Task<Dictionary<string, string?>> BuildEmailMapAsync(IEnumerable<string> userIds)
     {
-        // högsta bud (null om inga bud)
-        decimal? top = a.Bids.Any() ? a.Bids.Max(b => b.Amount) : (decimal?)null;
-        return new AuctionDetailsVm
+        var map = new Dictionary<string, string?>();
+        foreach (var id in userIds.Distinct())
         {
-            Id = a.Id,
-            Name = a.Name,
-            Description = a.Description,
-            EndsAtLocal = a.EndsAt.ToLocalTime(),
-            SellerUserId = a.SellerUserId,
-            StartPrice = a.StartPrice,
-            TopBid = top,
-            BidsDesc = a.Bids
-                .OrderByDescending(b => b.Amount)
-                .Select(b => new BidVm
-                {
-                    Amount = b.Amount,
-                    PlacedAtLocal = b.PlacedAt.ToLocalTime(),
-                    BidderUserId = b.BidderUserId
-                }).ToList(),
-            PlaceBid = posted ?? new PlaceBidVm()
-        };
+            var user = await _userManager.FindByIdAsync(id);
+            map[id] = user?.Email;
+        }
+        return map;
     }
-
-
-
     
+    // MY WIN AUCTIONS
+    public async Task<IActionResult> Won()
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+        var auctions = await _svc.ListWonAuctionsAsync(userId);
+        var vms = auctions.Select(WonAuctionVm.FromAuction).ToList();
+        return View(vms);
+    }
 }

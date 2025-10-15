@@ -9,4 +9,6 @@ public interface IProjectPersistence
     Task<Auction?> FindAuctionAsync(int id, bool includeBids = false);
     Task<List<Auction>> GetActiveAuctionsAsync();
     Task AddBidAsync(Bid b);
+    Task<List<Auction>> GetActiveAuctionsUserBidOnAsync(string userId);
+    Task<List<Auction>> GetEndedAuctionsUserWonAsync(string userId);
 }

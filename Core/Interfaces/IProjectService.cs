@@ -9,4 +9,6 @@ public interface IProjectService
     Task<Auction?> GetAuctionWithBidsAsync(int id);
     Task EditDescriptionAsync(string userId, int auctionId, string? newDescription);
     Task PlaceBidAsync(string userId, int auctionId, decimal amount);
+    Task<List<Auction>> ListActiveAuctionsIBidOnAsync(string userId);
+    Task<List<Auction>> ListWonAuctionsAsync(string userId);
 }
